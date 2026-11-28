@@ -212,9 +212,13 @@ pub fn parse_inline<'a, 's>(
     // - bytes: lives at least as long as the inline tree is valid (borrows in InlineTree get consumed
     //          or reset with new byte input)
     // - spans: no references to spans persist after `parser.parse()`
+    //
+    // However, we must also reset `Ld` to avoid carrying stale references (use-after-free).
     let parser: &mut InlineParser<'a, 's> = unsafe { &mut *(parser as *mut _ as *mut _) };
     parser.begin(ld, options);
     parser.parse();
+
+    parser.ld = Ld::new(&[], &[]);
     InlineRoot {
         current: parser.forest.root_child(),
         has_nul,
