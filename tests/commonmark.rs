@@ -619,6 +619,40 @@ fn fenced_code_info_strings_are_decoded() {
     );
 }
 
+/// The info string is trimmed of leading *and* trailing whitespace.
+#[test]
+fn fenced_code_info_strings_are_trimmed() {
+    for (fence, info) in [
+        ("```rust  \nx\n```\n", "rust"),
+        ("```   rust\tx\nx\n```\n", "rust\tx"),
+        ("```\trust\tx\nx\n```\n", "rust\tx"),
+        ("``` a\\|b&amp;c \nx\n```\n", "a|b&c"),
+    ] {
+        assert_eq!(
+            parse(fence),
+            vec![
+                Event::Start(Tag::CodeBlock(Some(info.into()))),
+                Event::Code("x\n".into()),
+                Event::End,
+            ],
+            "{fence:?}"
+        );
+    }
+
+    // Whitespace-only info strings are empty ones.
+    for fence in ["```   \nx\n```\n", "```\t\nx\n```\n"] {
+        assert_eq!(
+            parse(fence),
+            vec![
+                Event::Start(Tag::CodeBlock(None)),
+                Event::Code("x\n".into()),
+                Event::End,
+            ],
+            "{fence:?}"
+        );
+    }
+}
+
 /// A hard line break requires a following line *within* the same paragraph.
 /// At the end of the final line of a paragraph the `\` (or trailing spaces)
 /// must not produce a break event, and the `\` itself is literal text.

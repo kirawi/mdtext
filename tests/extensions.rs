@@ -308,6 +308,15 @@ fn math_atoms_are_opaque_and_fenced_math_is_display_math() {
             Event::End,
         ]
     );
+    // Leading/trailing whitespace around the info string doesn't prevent detection.
+    assert_eq!(
+        parse("```  math\t\nx\n```\n", Options::MATH_CODE),
+        vec![
+            Event::Start(Tag::DisplayMath),
+            Event::DisplayMath("x\n".into()),
+            Event::End,
+        ]
+    );
 }
 
 #[test]

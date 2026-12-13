@@ -2156,9 +2156,14 @@ impl<'s, 'a: 's> Scanner<'s, 'a> {
             return LineStart::Text;
         }
 
-        // Info string is from self.cursor.pos to EOL (trailing whitespace trimmed).
+        // Info string is from self.cursor.pos to EOL (leading and trailing whitespace trimmed).
+        let mut info_start = self.cursor.pos;
+        while info_start < self.bytes.len() && is_ws(self.bytes[info_start]) {
+            info_start += 1;
+        }
+
         let mut info_end = self.bytes.len();
-        while info_end > self.cursor.pos && is_ws(self.bytes[info_end - 1]) {
+        while info_end > info_start && is_ws(self.bytes[info_end - 1]) {
             info_end -= 1;
         }
 
@@ -2166,7 +2171,7 @@ impl<'s, 'a: 's> Scanner<'s, 'a> {
             delim,
             len: count,
             indent: self.cursor.pending as u8, // Needed for removing beginning indentation on lines per spec
-            info: (self.line_offset + self.cursor.pos)..(self.line_offset + info_end),
+            info: (self.line_offset + info_start)..(self.line_offset + info_end),
         })
     }
 
